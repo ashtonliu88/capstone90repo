@@ -9,7 +9,7 @@ import tempfile
 import yaml
 
 HERE = Path(__file__).resolve().parent
-SOURCE = HERE.parent / "Neural_inventory_control"
+SOURCE = HERE.parent / "baselinesimulation"
 
 
 def main():

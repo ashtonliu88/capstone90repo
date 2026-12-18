@@ -11,7 +11,7 @@ import torch
 import yaml
 
 HERE = Path(__file__).resolve().parent
-UPSTREAM = HERE.parent / "Neural_inventory_control"
+UPSTREAM = HERE.parent / "baselinesimulation"
 OUT = HERE / "results"
 sys.path.insert(0, str(UPSTREAM))
 sys.dont_write_bytecode = True
