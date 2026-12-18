@@ -1,0 +1,21 @@
+Setting file name: one_store_lost
+Hyperparams file name: vanilla_one_store
+
+Loading model from saved_models/2024_04_23/vanilla_one_store/1713902211.pt
+Average per-period test loss: 6.993421630859375
+
+Setting file name: one_warehouse_lost_demand
+Hyperparams file name: vanilla_warehouse
+
+epoch: 1
+Average per-period train loss: 175.49157421875
+Average per-period dev loss: 43.403978515625
+Best per-period dev loss: 43.403978515625
+epoch: 2
+Average per-period train loss: 40.685267578125
+Average per-period dev loss: 36.2715625
+Best per-period dev loss: 36.2715625
+epoch: 3
+Average per-period train loss: 35.394640625
+Average per-period dev loss: 33.678853515625
+Best per-period dev loss: 33.678853515625

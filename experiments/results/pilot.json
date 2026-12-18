@@ -1,0 +1,280 @@
+{
+  "samples": {
+    "discovery": 256,
+    "evaluation": 1024,
+    "transfer": 1024
+  },
+  "periods": 80,
+  "warmup": 30,
+  "one_store": {
+    "stock_target": 28,
+    "neural": {
+      "cost_per_store_period": {
+        "mean": 6.807303060591221,
+        "lo95": 6.730751526368076,
+        "hi95": 6.883854594814366
+      },
+      "shortage_cost_per_network_path": {
+        "mean": 137.5512714413926,
+        "lo95": 132.8743851337699,
+        "hi95": 142.2281577490153
+      },
+      "unit_fill_rate": 0.9388713548245481,
+      "mean_cost_worst_5pct_paths_per_store_period": 9.704230769230769
+    },
+    "base_stock": {
+      "cost_per_store_period": {
+        "mean": 7.2630912458896635,
+        "lo95": 7.187965931900568,
+        "hi95": 7.3382165598787585
+      },
+      "shortage_cost_per_network_path": {
+        "mean": 136.79509749263525,
+        "lo95": 132.50185857548195,
+        "hi95": 141.08833640978855
+      },
+      "unit_fill_rate": 0.9392074032555309,
+      "mean_cost_worst_5pct_paths_per_store_period": 10.074615384615385
+    },
+    "neural_minus_base_stock_per_period": {
+      "mean": -0.45578818529844284,
+      "lo95": -0.49000478783736534,
+      "hi95": -0.42157158275952034
+    }
+  },
+  "selected_offset": 1,
+  "zero_on_missing": {
+    "stores": 5,
+    "target_store": 0,
+    "lead_time": 2,
+    "clean": {
+      "cost_per_store_period": {
+        "mean": 6.31544714749325,
+        "lo95": 6.2796525934337195,
+        "hi95": 6.351241701552781
+      },
+      "shortage_cost_per_network_path": {
+        "mean": 201.69335624278938,
+        "lo95": 195.45655889229303,
+        "hi95": 207.93015359328572
+      },
+      "unit_fill_rate": 0.9814301911349455,
+      "mean_cost_worst_5pct_paths_per_store_period": 7.5636389940335205
+    },
+    "combined": {
+      "cost_per_store_period": {
+        "mean": 6.820010975082405,
+        "lo95": 6.78475071623595,
+        "hi95": 6.8552712339288595
+      },
+      "shortage_cost_per_network_path": {
+        "mean": 334.3479907744004,
+        "lo95": 327.4801437831485,
+        "hi95": 341.2158377656523
+      },
+      "unit_fill_rate": 0.9707542116634083,
+      "mean_cost_worst_5pct_paths_per_store_period": 8.031971604860747
+    },
+    "interaction": {
+      "mean": 30.527629990885316,
+      "lo95": 29.2393169021305,
+      "hi95": 31.81594307964013
+    },
+    "uniform_interaction": {
+      "mean": 8.564105870202727,
+      "lo95": 8.058038800731495,
+      "hi95": 9.07017293967396
+    },
+    "selected_minus_uniform_interaction": {
+      "mean": 21.963524120682592,
+      "lo95": 21.116006531518323,
+      "hi95": 22.81104170984686
+    },
+    "selected_minus_uniform_shortage_cost": {
+      "mean": 21.25356187946703,
+      "lo95": 19.89145963250582,
+      "hi95": 22.615664126428236
+    }
+  },
+  "mean_on_missing": {
+    "stores": 5,
+    "target_store": 0,
+    "lead_time": 2,
+    "clean": {
+      "cost_per_store_period": {
+        "mean": 6.31544714749325,
+        "lo95": 6.2796525934337195,
+        "hi95": 6.351241701552781
+      },
+      "shortage_cost_per_network_path": {
+        "mean": 201.69335624278938,
+        "lo95": 195.45655889229303,
+        "hi95": 207.93015359328572
+      },
+      "unit_fill_rate": 0.9814301911349455,
+      "mean_cost_worst_5pct_paths_per_store_period": 7.5636389940335205
+    },
+    "combined": {
+      "cost_per_store_period": {
+        "mean": 6.53481662419159,
+        "lo95": 6.4997113193871305,
+        "hi95": 6.56992192899605
+      },
+      "shortage_cost_per_network_path": {
+        "mean": 276.4345889886522,
+        "lo95": 269.7762884375549,
+        "hi95": 283.0928895397495
+      },
+      "unit_fill_rate": 0.9754823402837766,
+      "mean_cost_worst_5pct_paths_per_store_period": 7.736282934629
+    },
+    "interaction": {
+      "mean": 6.472037130094577,
+      "lo95": 5.803005010603821,
+      "hi95": 7.141069249585334
+    },
+    "uniform_interaction": {
+      "mean": 0.25481630538029,
+      "lo95": 0.07033569460776326,
+      "hi95": 0.43929691615281674
+    },
+    "selected_minus_uniform_interaction": {
+      "mean": 6.217220824714287,
+      "lo95": 5.61052226921562,
+      "hi95": 6.8239193802129545
+    },
+    "selected_minus_uniform_shortage_cost": {
+      "mean": 6.1921614932088875,
+      "lo95": 5.565938511883241,
+      "hi95": 6.818384474534534
+    }
+  },
+  "fallback_minus_zero_total_cost": {
+    "mean": -71.29858772270381,
+    "lo95": -72.97017738207886,
+    "hi95": -69.62699806332877
+  },
+  "fallback_minus_zero_shortage_cost": {
+    "mean": -57.91340178574819,
+    "lo95": -59.07356008180476,
+    "hi95": -56.75324348969163
+  },
+  "transfer": {
+    "zero_on_missing": {
+      "stores": 3,
+      "target_store": 1,
+      "lead_time": 3,
+      "clean": {
+        "cost_per_store_period": {
+          "mean": 6.799610243813756,
+          "lo95": 6.7569895530085375,
+          "hi95": 6.842230934618975
+        },
+        "shortage_cost_per_network_path": {
+          "mean": 122.94029414956549,
+          "lo95": 118.87786270821825,
+          "hi95": 127.00272559091273
+        },
+        "unit_fill_rate": 0.9788537308650037,
+        "mean_cost_worst_5pct_paths_per_store_period": 8.338451930406766
+      },
+      "combined": {
+        "cost_per_store_period": {
+          "mean": 7.570679873182283,
+          "lo95": 7.527145113739068,
+          "hi95": 7.614214632625498
+        },
+        "shortage_cost_per_network_path": {
+          "mean": 245.7151805531339,
+          "lo95": 240.7376469261334,
+          "hi95": 250.6927141801344
+        },
+        "unit_fill_rate": 0.9593052112268419,
+        "mean_cost_worst_5pct_paths_per_store_period": 9.099868697783887
+      },
+      "interaction": {
+        "mean": 31.328499051924155,
+        "lo95": 29.854927119909355,
+        "hi95": 32.802070983938954
+      },
+      "uniform_interaction": {
+        "mean": 9.996695908793685,
+        "lo95": 9.300250837149449,
+        "hi95": 10.69314098043792
+      },
+      "selected_minus_uniform_interaction": {
+        "mean": 21.33180314313047,
+        "lo95": 20.42513667744571,
+        "hi95": 22.238469608815233
+      },
+      "selected_minus_uniform_shortage_cost": {
+        "mean": 20.80455434386807,
+        "lo95": 19.134253534367787,
+        "hi95": 22.474855153368352
+      }
+    },
+    "mean_on_missing": {
+      "stores": 3,
+      "target_store": 1,
+      "lead_time": 3,
+      "clean": {
+        "cost_per_store_period": {
+          "mean": 6.799610243813756,
+          "lo95": 6.7569895530085375,
+          "hi95": 6.842230934618975
+        },
+        "shortage_cost_per_network_path": {
+          "mean": 122.94029414956549,
+          "lo95": 118.87786270821825,
+          "hi95": 127.00272559091273
+        },
+        "unit_fill_rate": 0.9788537308650037,
+        "mean_cost_worst_5pct_paths_per_store_period": 8.338451930406766
+      },
+      "combined": {
+        "cost_per_store_period": {
+          "mean": 7.029412201940238,
+          "lo95": 6.987471176889158,
+          "hi95": 7.0713532269913175
+        },
+        "shortage_cost_per_network_path": {
+          "mean": 184.7193054373247,
+          "lo95": 180.06933603746972,
+          "hi95": 189.36927483717966
+        },
+        "unit_fill_rate": 0.969176003814356,
+        "mean_cost_worst_5pct_paths_per_store_period": 8.519134652492328
+      },
+      "interaction": {
+        "mean": 5.574348295343043,
+        "lo95": 4.925033969250613,
+        "hi95": 6.223662621435473
+      },
+      "uniform_interaction": {
+        "mean": 0.007876044035373755,
+        "lo95": -0.18444142136120956,
+        "hi95": 0.20019350943195707
+      },
+      "selected_minus_uniform_interaction": {
+        "mean": 5.56647225130767,
+        "lo95": 4.966539761326897,
+        "hi95": 6.166404741288443
+      },
+      "selected_minus_uniform_shortage_cost": {
+        "mean": 5.595715318441623,
+        "lo95": 4.978497715365773,
+        "hi95": 6.2129329215174725
+      }
+    },
+    "fallback_minus_zero_total_cost": {
+      "mean": -81.19015068630688,
+      "lo95": -83.68129517267515,
+      "hi95": -78.69900619993861
+    },
+    "fallback_minus_zero_shortage_cost": {
+      "mean": -60.99587511580921,
+      "lo95": -62.586580804750774,
+      "hi95": -59.40516942686765
+    }
+  }
+}

@@ -1,0 +1,7 @@
+# Python 3.10, simulator imports for these experiments
+torch==2.9.1
+numpy==1.26.4
+pandas==2.3.3
+matplotlib==3.10.9
+gymnasium==1.4.0
+PyYAML==6.0.5
