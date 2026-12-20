@@ -4,10 +4,10 @@
 
 **Short answer.**
 - Used as a proposal step inside a fixed pipeline, the LLMs we tested added nothing measurable over random search or a simple pre-registered rule.
-- Given the same simulator, budget and grader, a general coding agent (Codex CLI) running an older, cheaper model did clearly better than every fixed pipeline.
-- Most of the difference comes from how the model is allowed to work, not from which model it is.
+- Given the same simulator, budget and grader, a general coding agent (Codex CLI) did better than every fixed pipeline for two of the three models: gpt-5.6-luna (3.35 against 1.59) and gpt-6.3-astra (6.58 against 2.21).
+- The agent did not clearly help the main model, gpt-6-luna (2.45 against 2.02). How much an agent adds depends on the model.
 
-Claude Code designed and ran the experiments autonomously over about nine hours, in four rounds. Every number below comes from a real run. Experiment IDs (E01–E36) refer to [EXPERIMENTS.csv](EXPERIMENTS.csv). The [notebooks](notebooks/), in Chinese, hold the code, tables and figures.
+Claude Code designed and ran the experiments autonomously over about nine hours, in four rounds. Every number below comes from a real run. A follow-up run the same evening (E36b) filled in the Codex results for the other two models. Experiment IDs (E01–E36b) refer to [EXPERIMENTS.csv](EXPERIMENTS.csv). The [notebooks](notebooks/), in Chinese, hold the code, tables and figures.
 
 ## 1. Setup
 
@@ -53,7 +53,7 @@ $$
 **Models and cost.**
 - Models: gpt-6-luna (cheap; the main model in round 4), gpt-6.3-astra (strong; used as a capability-boundary control) and gpt-5.6-luna. Round 1 also used gpt-6.2-sol.
 - API spend: $11.00 over 873 paid calls.
-- The Codex runs used a ChatGPT login, about $0.03 per run at API prices.
+- The Codex runs used a ChatGPT login, not the API budget. At API prices one run costs about $0.03 with gpt-5.6-luna, $0.006 with gpt-6-luna and $0.78 with Astra.
 
 ## 2. What each round did
 
@@ -100,12 +100,18 @@ $$
 
 Main comparison (GNN-150, τ = 10%, split B holdout, invalid = 0; mean [95% CI]):
 
-| Model | Dedicated pipeline (E27) | Hand-written agent (E34) | Codex CLI agent (E36) |
+| Model | Dedicated pipeline (E27) | Hand-written agent (E34) | Codex CLI agent (E36, E36b) |
 |---|---|---|---|
-| gpt-6-luna | 2.02 [1.57, 2.45], 8 batches | 1.74 [1.02, 2.15], 6 runs | not available to our Codex login |
-| gpt-5.6-luna | 1.59 [1.16, 2.03], 8 batches | 1.02 (0 and 2.03), 2 runs | **3.35 [2.74, 3.90], 6 runs** |
-| gpt-6.3-astra | 2.21 [1.44, 2.99], 5 batches | 6.63, 1 run | not available to our Codex login |
+| gpt-6-luna | 2.02 [1.57, 2.45], 8 batches | 1.74 [1.02, 2.15], 6 runs | 2.45 [1.84, 3.53], 6 runs, reasoning on (0.64 with reasoning off) |
+| gpt-5.6-luna | 1.59 [1.16, 2.03], 8 batches | 1.02 (0 and 2.03), 2 runs | **3.35 [2.74, 3.90], 6 runs** (3.48 in 3 runs on the newer CLI) |
+| gpt-6.3-astra | 2.21 [1.44, 2.99], 5 batches | 6.63, 1 run | **6.58 (6.52, 6.69, 6.53), 3 runs** |
 | No LLM | random 2.03; pre-registered rule 2.91; exhaustive shift family 3.37 (larger budget; 2.11 at equal budget) | — | — |
+
+**E36b (follow-up).** The first Codex runs used CLI 0.145.0, which refused gpt-6-luna and gpt-6.3-astra (`model_not_in_accessible_catalog`). With CLI 0.179.0, the same ChatGPT login accepted all three models.
+- **Version.** The newer CLI by itself did not change results: gpt-5.6-luna scored 3.48 against 3.35, +0.13 [−0.83, 1.20].
+- **Reasoning effort.** In Codex 0.179.0, gpt-6-luna at "medium" effort produced no reasoning tokens. Through the API the same setting used about 3,000 per call. Without reasoning it scored 0.64, below random. With "high" effort (reasoning on) it scored 2.45, and all 18 scenarios were valid. That is not significantly different from the pipeline (+0.43 [−0.44, 1.61]) or from random.
+- **Astra.** Astra in Codex reproduced the hand-written agent's result and beat Astra in the pipeline by +4.37 [3.59, 5.17] pp. All three runs converged on the same sparse "cut, then fill to the cap" shape, which is invalid under split A's cap table. Each run returned three near-identical scenarios.
+- **Isolation gap.** Temporary folders shared across episodes were readable, so an agent could have seen another episode's files. An audit of all 20 Codex runs found no such access.
 
 Other round-4 results:
 - **E27, holdout validity and cost.** Codex delivered 18/18 valid scenarios; the luna pipeline's holdout validity was 0.67. A Codex run took about 4 minutes and used on average 35 of its 40 simulations. In the hand-written loop the same model used about 1.5. Codex scenarios also transferred best to DDN (1.89) and GNN-12 (0.64).
@@ -140,11 +146,12 @@ An arXiv search for supply chain + LLM + stress scenario generation found nothin
    - At equal simulation budget, with the same repair and optimisation, neither Astra nor luna beat random search on the main target. A simple pre-registered rule scored highest (2.91), though none of the pre-specified contrasts was significant.
    - The LLM's advantage appears only where random search is weak (DDN, GNN-12). Even then, the evidence covers four settings and few batches.
    - Earlier signs of an LLM advantage came from comparisons that were not budget-matched: per-proposal scores and single random seeds.
-2. **The agent harness matters more than the model generation.**
-   - For gpt-5.6-luna, the pipeline scored 1.59, the hand-written agent 1.02 and Codex 3.35. Upgrading the model inside the pipeline (gpt-5.6-luna → Astra) gained only 0.6 pp.
-   - The visible difference is behaviour. Codex wrote probes and checks, saved intermediate files and used nearly the whole simulation budget. The same model in our loop barely called the simulator.
+2. **A general agent amplifies models that iterate with the simulator, by an amount that depends on the model.**
+   - Moving from the pipeline to Codex added +4.4 pp for Astra and +1.8 for gpt-5.6-luna, but only +0.4 (not significant) for gpt-6-luna.
+   - Inside the same agent, models still differ widely: 6.58, 3.4 and 2.45. Both the harness and the model matter.
+   - The visible difference is behaviour. Strong runs wrote probes and checks and used most of the simulation budget. Weak runs barely called the simulator.
+   - The configuration has to be checked. One setting silently switched reasoning off and cut gpt-6-luna's score to a quarter.
    - We have not isolated which harness feature causes the gain. Token budgets and action spaces were not matched.
-   - Astra's single 6.63 run in our own loop shows that a hand-written agent is not inherently worse.
 3. **LLMs are most useful for discovering mechanisms, not for producing every scenario.**
    - The strongest results (lull-then-surge, the postponement shift, ZEROPEAK) became deterministic rules that run at no cost and reproduce exactly.
    - A sensible division of labour: an agent explores and proposes a mechanism; code then executes it at scale.
@@ -174,7 +181,12 @@ An arXiv search for supply chain + LLM + stress scenario generation found nothin
 - Plausibility is measured only statistically, not by domain experts.
 
 **Next steps.**
-1. **Re-run Codex with the main models.** gpt-6-luna and gpt-6.3-astra failed under Codex CLI 0.145.0 with `model_not_in_accessible_catalog`. Newer CLI releases may support them with a ChatGPT login; this needs checking. Then fill the empty cells of the comparison table, with more repeats and matched token budgets.
+1. **Strengthen the agent runs.**
+   - Give each episode its own temporary folder.
+   - Check reasoning tokens before every run.
+   - Compare gpt-6-luna across reasoning levels.
+   - Re-run Astra with cross-table validity and diversity checks, to see how much of its 6.6 pp depends on the cap edge.
+   - Add more repeats with matched token budgets.
 2. Move the guardrails (cap margin, cross-table validity, diversity) into the `check` tool the agent can call. Then test whether agents keep their damage without the edge-case shapes.
 3. Add per-product operators such as ZEROPEAK to the scenario language and repeat the fixed-budget comparison.
 4. Make plausibility part of the grader, and compare methods on the severity-plausibility frontier.
