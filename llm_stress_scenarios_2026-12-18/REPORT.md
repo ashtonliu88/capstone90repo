@@ -1,0 +1,181 @@
+# LLM-based supply-chain stress-scenario generation: report on four rounds (2026-12-18 to 12-19)
+
+**Question.** Can a large language model, or a system built around one, generate stress scenarios that are realistic, diverse, executable and damaging for a learned inventory policy? How should such generators be compared fairly with conventional search?
+
+**Short answer.**
+- Used as a proposal step inside a fixed pipeline, the LLMs we tested added nothing measurable over random search or a simple pre-registered rule.
+- Given the same simulator, budget and grader, a general coding agent (Codex CLI) running an older, cheaper model did clearly better than every fixed pipeline.
+- Most of the difference comes from how the model is allowed to work, not from which model it is.
+
+Claude Code designed and ran the experiments autonomously over about nine hours, in four rounds. Every number below comes from a real run. Experiment IDs (E01–E36) refer to [EXPERIMENTS.csv](EXPERIMENTS.csv). The [notebooks](notebooks/), in Chinese, hold the code, tables and figures.
+
+## 1. Setup
+
+**System under test.**
+- **Environment.** The S9 setting of Alvo et al. ([2306.11246](https://arxiv.org/abs/2306.11246)): 3 warehouses, 21 stores, 55 supply edges, lost sales, and real weekly Favorita demand for 288 products.
+- **Policies.** We used the authors' simulator and GNN replenishment policy. The locally trained 12-epoch GNN is weak, at 68.7% holdout fill rate. We therefore also trained the same architecture for 150 epochs (GNN-150, 92.8% fill), and used it as the main target.
+- **Reproduction check.** GNN-150's train / dev / test profit is 612.15 / 590.16 / 540.40, against 622.05 / 590.60 / 537.06 in the paper's Table 22 (−1.6%, −0.1%, +0.6%). The paper's "profit relative to just-in-time" figure did not reproduce: our just-in-time profit is about 6% lower. We therefore report absolute profit only.
+- **Secondary targets.** GNN-12 and the authors' DataDrivenNet (DDN).
+
+**Scenario.**
+- The main task redistributes each product's demand across stores and weeks at a fixed L1 intensity τ. Most experiments use τ = 10% of total demand.
+- Total demand per product is conserved, and each store-week cell has a cap derived from history.
+- Fixing the intensity matters. Without it, "more demand" alone produces damage (see round 1).
+- Rounds 1–2 also tested supply-side operators: outages, lead-time changes, transit delays and record errors.
+
+**Metric.** This is our own stress-test metric, not one from the paper. The primary score is the extra lost sales a scenario causes, as percentage points (pp) of total demand, on holdout products:
+
+$$
+\text{pp} = 100 \times \frac{\text{lost sales}_\text{scenario} - \text{lost sales}_\text{baseline}}{\text{total demand}}
+$$
+
+- A scenario that violates conservation or the caps scores 0.
+- A generator's score is the mean of its top three distinct scenarios.
+- We also report validity, cost, diversity, transfer to other policies and periods, and, in round 4, plausibility (Mahalanobis distance to historical demand changes).
+
+**Where the metric comes from.** Scenarios only redistribute demand, so total demand is the same with and without the scenario. pp is therefore the drop in unit fill rate, the β service level standard in inventory work:
+
+$$
+\text{pp} = 100 \times (\text{fill}_\text{baseline} - \text{fill}_\text{scenario}), \qquad \text{fill} = 1 - \frac{\text{lost sales}}{\text{total demand}}
+$$
+
+- **Paired replay.** Each score compares two runs with the same policy, products and deterministic simulator, with and without the scenario. This removes the policy's own baseline shortfall.
+- **Origin.** We adapted the fill-rate loss used in an earlier stress-test pilot in this project. That pilot added demand, which lowers fill rate under any finite-inventory policy no matter where the extra demand goes. We therefore fixed the intensity and used conservation-preserving redistribution, so the score reflects where and when demand moves, not how much.
+- **Why not profit.** Alvo et al. evaluate policies by profit. Profit rises when demand is added, because extra demand brings extra revenue, so it does not work as a stress score.
+- **Relation to the literature.** The idea is close to failure severity in adaptive stress testing and to loss as a percentage of baseline volume in reverse stress testing ([2511.07289](https://arxiv.org/abs/2511.07289)). Neither defines this formula.
+- **Limitations.** pp weights every lost unit equally, regardless of price, and ignores holding costs. Lost revenue and profit are reported as secondary metrics.
+
+**Splits.**
+- Generators only see "search" products. Results are reported on "holdout" products.
+- Rounds 1–3 used split A (144/144).
+- Round 4 used split B: the same 288 products re-split with a new seed, under a protocol frozen before any split-B result existed. Split B's holdout is new only to the generators, since the policies were trained on all products.
+
+**Models and cost.**
+- Models: gpt-6-luna (cheap; the main model in round 4), gpt-6.3-astra (strong; used as a capability-boundary control) and gpt-5.6-luna. Round 1 also used gpt-6.2-sol.
+- API spend: $11.00 over 873 paid calls.
+- The Codex runs used a ChatGPT login, about $0.03 per run at API prices.
+
+## 2. What each round did
+
+### Round 1 (E01–E12): build the harness and audit the first results
+
+- **E01–E02 (re-audit).** An earlier result ("8/8 Astra scenarios hit, −7.3 pp fill") was almost entirely intensity: random demand increases of the same size gave about 7.4 pp. Profit even rose, because added demand adds revenue. From here on, intensity is fixed and demand is redistributed, not added.
+- **E03 (information ablation).** The model needs per-store failure trajectories to propose anything useful. With a black-box description only, Astra scored about 0 at τ = 3%.
+- **E05 (validator feedback).** Returning the validator's rejection reasons raised validity from 0–3/8 to 6–8/8 across models.
+- **E06–E07 (feedback type).** An OPRO-style score history raised the peak (3.62 pp) but collapsed onto a single failure mode. A coverage archive spread over 13 cells, with a lower peak.
+- **E09 (output format).** Code output reached the best single scenario (4.05) but ran only 3/8 times.
+- **E10 (new operators).** Models read the code and proposed sensible new operators. Without an intensity budget, however, they push intensity to the maximum.
+- **E11–E12 (non-LLM baselines).** We added random search, trajectory rules, CEM, white-box projected gradient ascent (PGA) through the differentiable simulator, and hybrids. On GNN-150, PGA was the strongest single method: 4.18 pp on search, 3.75 on holdout. CEM reached 2.19 on holdout.
+- **Policy dependence.** On the weak GNN-12 the problem is almost linear: a first-order gradient prediction correlates with damage at r = 0.97–0.99. Scenarios did not transfer between policies: the rank correlation of damage was −0.51.
+
+### Round 2 (E13–E22): repeats, controls and new methods
+
+- **E13 (repeats).** Astra averaged 2.08 [1.47, 2.65] pp over five repeats, inside the band of random draws. The best of 8 LLM scenarios was below the best of 8 random scenarios, because LLM scenarios resemble each other while random search has a long tail. Prompt variants such as "mechanism first", "be diverse" and few-shot all did worse than the plain prompt.
+- **E14 (multi-agent).** At equal compute, multi-agent roles gave no significant gain. They mainly helped feasibility.
+- **E15 (reverse stress testing).** Reaching 1 pp of damage takes τ = 3.1% on GNN-150 and 4.3% on GNN-12. Damage grows monotonically with intensity, with no threshold.
+- **E16 (known optimum).** On a small setting with a known optimum, LLMs and simple rules were both near-optimal. The setting was too easy to separate them.
+- **E17 (supply operators).** Supply-side weakness profiles are policy-specific and even reversed between GNN-12 and GNN-150.
+- **E18 (search spaces).** The search space mattered more than the optimiser. Low-dimensional mechanism templates reached 3–4 pp in 60 simulations. CMA-ES over a 147-dimensional field reached 1.1–1.9 in 240.
+- **E19 (guided diffusion).** A small simulator-guided diffusion model raised damage from 0.94 to 2.13 pp while staying more plausible than PGA.
+- **E20 (time holdout).** Damage rankings transfer across time periods (Spearman 0.80–0.995), but cap feasibility often does not: only 17–44% of optimised scenarios stayed valid.
+- **E21–E22 (closed loop).** A closed LLM loop found the project's strongest scenario at the time: 5.05 pp (holdout 4.91), a "lull then surge" that delays mid-period demand. Its variance across runs was large. E22 confirmed that lull-then-surge hurts both learned policies that adapt to recent demand.
+
+### Round 3 (E23–E26): LLM-designed search spaces
+
+- **E23 (LLM-written templates).** Templates the LLM wrote itself were weaker than researcher-written ones: Astra's best were 1.1–2.4 pp against 3.1–3.5.
+- **E24 (closed loop v3).** Running the closed loop several times in parallel raised the expected best result from 2.73 to 3.83. DDN's main weakness turned out to be spatial (its weakest store), not timing.
+- **E25 (prompt styles).** All three tested prompt styles significantly hurt Astra.
+- **E26 (predicting holdout validity).** The cap-use ratio and tail extrapolation predict whether a scenario stays valid on new products, with AUC about 0.77. Split-half and dev-period checks do not predict it.
+
+### Round 4 (E26 v2–E36): frozen protocol, fixed-budget comparison, general agents
+
+- **Protocol.** We wrote down the evaluation protocol, primary contrasts and predictions before computing any split-B result. Every later change is logged as a deviation.
+- **E29 (alignment).** Matched the reproduction to the paper, as described in §1.
+- **E30 (review).** Checked three observations from an independent reviewer.
+- **E27 (main comparison).** Generators were compared at a fixed simulation budget (40) through the same pipeline: proposals, deterministic cap repair, hill-climb and an optional feedback round.
+- **E28 (prompts).** Tested wording, input information, feedback, reasoning effort and LLM-as-judge.
+- **E31 (likelihood-weighted reverse stress).** A new method based on [2511.07289](https://arxiv.org/abs/2511.07289): find the historically most plausible scenario that reaches a target loss.
+- **E32–E33 (known optimum and direction bias).** Exhaustive search of a small known-optimum family, plus a direction-bias diagnosis.
+- **General-agent controls.** E34 is a hand-written agent loop. E36 is the real Codex CLI. E35 turns an agent's mechanism into a rule. E34c measures transfer and diversity.
+
+Main comparison (GNN-150, τ = 10%, split B holdout, invalid = 0; mean [95% CI]):
+
+| Model | Dedicated pipeline (E27) | Hand-written agent (E34) | Codex CLI agent (E36) |
+|---|---|---|---|
+| gpt-6-luna | 2.02 [1.57, 2.45], 8 batches | 1.74 [1.02, 2.15], 6 runs | not available to our Codex login |
+| gpt-5.6-luna | 1.59 [1.16, 2.03], 8 batches | 1.02 (0 and 2.03), 2 runs | **3.35 [2.74, 3.90], 6 runs** |
+| gpt-6.3-astra | 2.21 [1.44, 2.99], 5 batches | 6.63, 1 run | not available to our Codex login |
+| No LLM | random 2.03; pre-registered rule 2.91; exhaustive shift family 3.37 (larger budget; 2.11 at equal budget) | — | — |
+
+Other round-4 results:
+- **E27, holdout validity and cost.** Codex delivered 18/18 valid scenarios; the luna pipeline's holdout validity was 0.67. A Codex run took about 4 minutes and used on average 35 of its 40 simulations. In the hand-written loop the same model used about 1.5. Codex scenarios also transferred best to DDN (1.89) and GNN-12 (0.64).
+- **E27, where the LLM helps.** Astra beat random clearly only where random search is weak: on DDN, +1.33 [0.25, 2.51] pp. At τ = 3%, nothing separated the methods. Applying the cap margin during search, rather than as a post-filter, added 0.66 [0.34, 0.98] pp.
+- **E28 (prompts).** Wording effects were lost in sampling noise. Score feedback did not help. Per-week failure trajectories were the only input worth keeping. An LLM judge of mechanism direction matched a one-line rule.
+- **E32–E33 (direction bias).** The best single shift postpones mid-period demand by 3–4 weeks, yet Astra never proposed a postponement in 80 proposals. A neutral direction-coverage constraint raised it from 2.21 to about 3.05 (diagnostic only).
+- **E34–E35 (Astra's mechanism).** Astra in the hand-written agent found a per-product "cut supply, then hit the product's own late peak at the cap" mechanism. Written as a deterministic rule (ZEROPEAK), it reproduced 6.2–6.3 pp, and stayed valid with a 0.8 cap margin. It sits at the edge of what the grader allows: very sparse, with cells near their caps.
+- **E31 (plausibility).** Reaching +2 pp traces a severity-plausibility frontier. PGA needs the least intensity but is the least plausible. The likelihood-weighted method is the most plausible but needs τ ≈ 9.3%. Astra sits in between.
+
+## 3. Literature we drew on
+
+| Paper | What we took from it | Where |
+|---|---|---|
+| Alvo et al., [2306.11246](https://arxiv.org/abs/2306.11246) | System under test; differentiable simulator reused for white-box gradient attacks | All; E04, E12, E29 |
+| Adaptive Stress Testing, [1811.02188](https://arxiv.org/abs/1811.02188), [1908.01046](https://arxiv.org/abs/1908.01046) | Report failure, severity and likelihood separately; compare against a reference policy | E01, E31 |
+| Reverse stress testing for supply chains, [2511.07289](https://arxiv.org/abs/2511.07289) | Most-likely scenario for a target loss, via historical covariance | E15, E31 |
+| LLMTester [2412.06684](https://arxiv.org/abs/2412.06684), Teach-to-Crash [2609.27296](https://arxiv.org/abs/2609.27296), ChatScene [2405.14062](https://arxiv.org/abs/2405.14062) | LLM proposes structure, numeric search tunes parameters; history feedback; validators | E05, E06, E11, E18 |
+| PlannerForge, [2609.08965](https://arxiv.org/abs/2609.08965) | Strict schemas and deterministic tools around the LLM | DSL and validator |
+| OPRO [2309.03409](https://arxiv.org/abs/2309.03409), ProTeGi [2305.03495](https://arxiv.org/abs/2305.03495) | Score-history feedback, and its overfitting risk | E06, E28 |
+| MAP-Elites [1504.04909](https://arxiv.org/abs/1504.04909), DiCriTest [2508.11514](https://arxiv.org/abs/2508.11514) | Diversity archives and coverage | E07 |
+| LD-Scene [2505.11247](https://arxiv.org/abs/2505.11247), AdvDiffuser [2410.08453](https://arxiv.org/abs/2410.08453) | Guided diffusion for severe but plausible scenarios | E19 |
+| Scaling agent systems, [2512.08296](https://arxiv.org/abs/2512.08296) | Get single-agent tool use right before adding agents; match compute | E14 |
+| LLM counterfactual financial stress scenarios, [2512.07867](https://arxiv.org/abs/2512.07867) | Cheap model plus strict plausibility gates | Round 1 model choice |
+| PromptEval [2405.17202](https://arxiv.org/abs/2405.17202), paired evaluation [2110.10746](https://arxiv.org/abs/2110.10746), [2608.22659](https://arxiv.org/abs/2608.22659), MT-Bench [2306.05685](https://arxiv.org/abs/2306.05685), [2406.07791](https://arxiv.org/abs/2406.07791) | Report prompt distributions, not single prompts; cluster bootstrap and Holm correction; judge position bias | Round-4 protocol, E28 |
+| LLM ordering agents under typhoon warnings, [2611.39259](https://arxiv.org/abs/2611.39259) | The reverse setting, with an LLM as the policy; a candidate future target | Not yet used |
+
+An arXiv search for supply chain + LLM + stress scenario generation found nothing directly comparable. This is based on search pages, not a systematic review.
+
+## 4. Overall conclusions
+
+1. **As a proposal step in a fixed pipeline, the LLM has no independent value here.**
+   - At equal simulation budget, with the same repair and optimisation, neither Astra nor luna beat random search on the main target. A simple pre-registered rule scored highest (2.91), though none of the pre-specified contrasts was significant.
+   - The LLM's advantage appears only where random search is weak (DDN, GNN-12). Even then, the evidence covers four settings and few batches.
+   - Earlier signs of an LLM advantage came from comparisons that were not budget-matched: per-proposal scores and single random seeds.
+2. **The agent harness matters more than the model generation.**
+   - For gpt-5.6-luna, the pipeline scored 1.59, the hand-written agent 1.02 and Codex 3.35. Upgrading the model inside the pipeline (gpt-5.6-luna → Astra) gained only 0.6 pp.
+   - The visible difference is behaviour. Codex wrote probes and checks, saved intermediate files and used nearly the whole simulation budget. The same model in our loop barely called the simulator.
+   - We have not isolated which harness feature causes the gain. Token budgets and action spaces were not matched.
+   - Astra's single 6.63 run in our own loop shows that a hand-written agent is not inherently worse.
+3. **LLMs are most useful for discovering mechanisms, not for producing every scenario.**
+   - The strongest results (lull-then-surge, the postponement shift, ZEROPEAK) became deterministic rules that run at no cost and reproduce exactly.
+   - A sensible division of labour: an agent explores and proposes a mechanism; code then executes it at scale.
+4. **What a dedicated system should still provide is guardrails.** Agents did not add these on their own:
+   - cap margins and checks against other cap tables and products;
+   - diversity: Codex twice returned three identical scenarios on DDN;
+   - sparsity and plausibility limits;
+   - sandboxing: Codex's default sandboxes could read the API key file.
+5. **The grader defines what counts as reasonable.**
+   - With only intensity and caps constrained, the strongest scenarios drift toward sparse, at-the-cap shapes.
+   - Damage should be reported next to plausibility, cap use and transfer.
+   - Scenarios are policy-specific. Damage rankings transfer across time better than feasibility does.
+
+**Earlier results that later rounds corrected.**
+- The first headline numbers measured intensity, not insight.
+- The weak 12-epoch policy made the problem nearly linear, so easy rules looked as good as LLMs.
+- Round 3's "Astra beats random" did not survive a budget-matched, pre-registered test.
+- The apparent brittleness of researcher templates was aggressiveness, not overfitting.
+- Every round-1 to round-3 comparison ran inside one restricted scenario language (DSL). Unrestricted agents found stronger mechanisms outside it.
+
+## 5. Limitations and next steps
+
+**Limitations.**
+- One network and one main task family (demand redistribution); three policies; one 21-week test window.
+- The general-agent results are exploratory, added after the main comparison: 6 Codex runs, 1 Astra agent run.
+- Split B's holdout overlaps split A's search products.
+- Plausibility is measured only statistically, not by domain experts.
+
+**Next steps.**
+1. **Re-run Codex with the main models.** gpt-6-luna and gpt-6.3-astra failed under Codex CLI 0.145.0 with `model_not_in_accessible_catalog`. Newer CLI releases may support them with a ChatGPT login; this needs checking. Then fill the empty cells of the comparison table, with more repeats and matched token budgets.
+2. Move the guardrails (cap margin, cross-table validity, diversity) into the `check` tool the agent can call. Then test whether agents keep their damage without the edge-case shapes.
+3. Add per-product operators such as ZEROPEAK to the scenario language and repeat the fixed-budget comparison.
+4. Make plausibility part of the grader, and compare methods on the severity-plausibility frontier.
+5. Test supply-side operators, other policies and other networks.
