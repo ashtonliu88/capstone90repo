@@ -1,3 +1,74 @@
+# LLM stress tests for inventory policies · December 18–23, 2026
+
+## What changed in rounds 5–9?
+
+We tested where an LLM helps design stress scenarios for a fixed policy. A coding agent found severe shortages, but many of its proposals were similar. We have yet to find an approach that consistently beats numerical search across scoring rules and policies.
+
+The following results are exploratory. We checked selected tables against saved runs. Several tests branched off from the original question, and the full set has not been independently reproduced. The five-store pilot connects this work to the team baseline. Sections B–D cover the main follow-ups. Notebooks 33–39 also cover metric sensitivity, demand data, and historical events.
+
+### A. Can the LLM recover the vulnerable window in the five-store pilot?
+
+We used the team's one-warehouse, five-store setup. Store 0 sees a demand surge in periods 48 and 49. Two consecutive replenishment requests disappear. The model chose when that outage should start from 13 possible offsets, given the rules and objective. We fixed both shocks in advance.
+
+| Selection method | Offsets proposed | Selected on search paths | Interaction penalty on evaluation paths |
+|---|---|---:|---:|
+| Astra, one batch | +1, 0, −1 | +1 | 30.51 |
+| Astra, feedback after each choice | +1, 0, −2 | +1 | 30.51 |
+| Exhaustive sweep | −6 through +6 | +1 | 30.51 |
+| Simultaneous onset | 0 | 0 | 30.43 |
+| Random three, best on search paths | All 286 triples averaged | Varies | 21.85 |
+
+An offset of +1 drops requests in periods 49 and 50, just after stores observe the first spike. The interaction penalty measures the extra shortage penalty from combining the two shocks beyond their separate effects on matched paths. The two Astra variants shared their first pick. This small pilot identifies a vulnerable window. The tiny gap to simultaneous onset gives little reason to prefer one exact offset. Timing scores come from our local replay, which differs slightly from the team's original table.
+
+### B. What can a coding agent discover on its own? · E40
+
+In Alvo S9, three warehouses serve 21 stores. We fixed a locally trained 150-epoch GNN replenishment policy. On split C, the generator could search on 144 products and submit three programs for evaluation on the other 144. The product split applies to scenario search. The policy trained on earlier weeks of all products.
+
+Each test moves 5% of total demand across stores or weeks, preserving each product's total over 21 weeks and respecting historical caps. The agent could write Python, call the simulator up to 40 times and revise its approach. The simulator measured additional lost sales as a percentage of total demand. A score of 4 percentage points (pp) means four more lost units per 100 requested. Higher scores mean more damaging tests.
+
+| Codex configuration | Runs | Mean of three slots, pp | After discounting similar tests, pp | Valid with tighter caps |
+|---|---:|---:|---:|---:|
+| Astra, BASE | 5 | 6.56 | 2.63 | 0/15 |
+| Astra, COMBO | 5 | 6.48 | 2.17 | 0/15 |
+| Luna, BASE | 6 | 1.96 | 1.64 | 18/18 |
+| Luna, COMBO | 6 | 2.41 | 1.46 | 15/18 |
+
+BASE supplied data, history, network information and source code. COMBO supplied baseline behavior, a construction tool and data in the prompt, omitting the source. The two model settings were gpt-6.3-astra at medium effort and gpt-6-luna at high effort. Token costs differed.
+
+Run scores use zero for an empty or invalid slot. For the diversity check, keep the higher-scoring submission when the absolute correlation between two store-by-week change maps on search products reaches 0.9. The other slot earns zero and the denominator stays three. The separate cap check shrinks allowable headroom by 10%. Both diagnostics use saved evaluations. They show how strongly the result depends on the constraints.
+
+### C. What if the LLM writes the test logic and an algorithm tunes it? · E44
+
+One actual Python proposal assigns high removal weights to the first few weeks and high addition weights near a later peak. The hypothesis was that a lull might suppress orders just before demand rebounds. The function returns weights. A separate allocator enforces the movement and cap constraints.
+
+In run MECH-AP_C_00, Astra proposed eight families. After 20 simulations it received results including the weeks and stores with extra losses, then proposed four more. A numerical search tuned the parameters. The first family above reached 4.62 pp on search products and 4.54 pp on held-out products. The model's explanation is a hypothesis about the policy.
+
+Here we scored coverage explicitly. We took the best held-out score for each of three types of shift (later, earlier, across stores) and averaged them, with zero for missing types. This changes the objective from E40.
+
+| Proposal source | Runs | Three-type mean, pp | Stricter regrade, pp |
+|---|---:|---:|---:|
+| Random patterns + tuner (TUNE) | 16 | 3.69 | 3.45 |
+| Astra + probes + tuner (MECH-AP) | 5 | 4.02 | 3.02 |
+| Luna + probes + tuner (MECH-LP) | 16 | 2.97 | 2.78 |
+| Four Luna specialists (MECH-LPX) | 16 | 3.31 | 3.09 |
+| Four independent Luna calls (MECH-LPR) | 16 | 3.46 | 3.28 |
+
+All five rows used 40 simulations per run, including four diagnostic probes where applicable. The Astra lead was small and reversed under the exploratory stricter regrade. That check requires at least half the movement across weeks and a mean shift of at least one week for a timing label, or at least 75% within the same week for a store label.
+
+The 120 scored E44 runs include further controls. MECH-L omits probes, A2L passes Astra ideas to Luna, SOLO uses an independent coding loop, and HYB calls a model after initial numerical search. Only one SOLO-A run was available. It scored 6.10 and fell to 2.20 on regrading. Four runs stopped by the spending guard were excluded. One blocked SOLO-L run scored zero. The HYB and TUNE logs agree on the first 12 proposals, then use different perturbation scales (0.25 and 0.20). Their difference cannot isolate the effect of adding the LLM.
+
+### D. Which findings carry over? · Exploratory checks
+
+- **Reuse (E46).** Two libraries of Astra proposals scored 4.33 and 4.58 on Iowa demand with a retrained GNN. Three similarly selected random libraries scored 2.96–3.30. With DataDrivenNet on the original data, Astra scored 2.04–2.50 and the random libraries scored 2.69–3.23. Each library used five source runs and two tuning seeds per target. These small samples suggest testing transfer across policies before choosing a generator.
+- **Allocation (E48).** We compared filling the highest-priority cells first with spreading demand proportionally, using the same saved families and retuning under the stricter labels. Priority filling improved the average of the two timing scores in 26/26 pairs (+0.98 pp on average). Including store shifts reduced the gain to 15/26 pairs (+0.18 pp on average). Concentrating demand can sacrifice coverage.
+
+E46 uses SETA, SETL and SETR for Astra, Luna and random libraries. TUNE searches from scratch. Targets are Iowa with an adapted GNN, Iowa with a GNN trained from scratch (iowascratch), DataDrivenNet (ddn) and a 12-epoch GNN (g12). E48 suffixes G and P identify priority and proportional filling. RF-G is an unpaired random-feature control. The E44 strict column regrades existing submissions. E48 retunes under the new rule.
+
+A useful next comparison would fix the allocator, give both generators the same search budget and require different, plausible scenarios. These tests measure simulated vulnerability. They do not estimate how often a real disruption occurs or whether a policy repair works.
+
+
+---
+
 # LLM-based supply-chain stress-scenario generation: report on four rounds (2026-12-18 to 12-19)
 
 **Question.** Can a large language model, or a system built around one, generate stress scenarios that are realistic, diverse, executable and damaging for a learned inventory policy? How should such generators be compared fairly with conventional search?
