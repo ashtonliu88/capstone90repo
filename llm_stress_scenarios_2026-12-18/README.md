@@ -2,7 +2,9 @@
 
 Can an LLM find weaknesses in a fixed replenishment policy by designing stress tests? We tried direct proposals, feedback, coding agents, multi-agent roles and numerical search over model-written scenarios.
 
-**Start with [Research highlights](HIGHLIGHTS.md)** for a stress scenario you can trace through the simulator and two ways to check whether a generator's score holds up. The [full report](REPORT.md) covers the five-store pilot and selected S9 results. The [experiment log](EXPERIMENTS.csv) maps each experiment to a notebook.
+The [experiment log](EXPERIMENTS.csv) lists the question, methods, key results and notebook number for each experiment. The [report](REPORT.md) summarizes the five-store pilot and selected S9 results.
+
+Experiment IDs (E01–E48) and notebook numbers (00–39) are separate. The log has 57 entries including follow-ups and corrections. Use the `notebook` column to find the saved tables and figures. For example, [Notebook 39](notebooks/en/39_R9_What_Should_the_LLM_Do.ipynb) covers E44, E46, E47 and E48.
 
 Some follow-ups explored adjacent questions. Treat results as preliminary, especially single runs and comparisons across different scoring rules.
 
