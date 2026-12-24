@@ -78,7 +78,7 @@ A useful next comparison would fix the allocator, give both generators the same 
 - Given the same simulator, budget and grader, a general coding agent (Codex CLI) did better than every fixed pipeline for two of the three models: gpt-5.6-luna (3.35 against 1.59) and gpt-6.3-astra (6.58 against 2.21).
 - The agent did not clearly help the main model, gpt-6-luna (2.45 against 2.02). How much an agent adds depends on the model.
 
-Claude Code designed and ran the experiments autonomously over about nine hours, in four rounds. Every number below comes from a real run. A follow-up run the same evening (E36b) filled in the Codex results for the other two models. Experiment IDs (E01–E36b) refer to [EXPERIMENTS.csv](EXPERIMENTS.csv). The [notebooks](notebooks/), in Chinese, hold the code, tables and figures.
+Claude Code designed and ran the experiments autonomously over about nine hours, in four rounds. Every number below comes from a real run. A follow-up run the same evening (E36b) filled in the Codex results for the other two models. Experiment IDs (E01–E36b) refer to [EXPERIMENTS.csv](EXPERIMENTS.csv). The [English notebooks](notebooks/en/) and [Chinese originals](notebooks/zh/) hold the code, tables and figures.
 
 ## 1. Setup
 

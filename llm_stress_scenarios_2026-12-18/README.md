@@ -2,24 +2,32 @@
 
 Can an LLM find weaknesses in a fixed replenishment policy by designing stress tests? We tried direct proposals, feedback, coding agents, multi-agent roles and numerical search over model-written scenarios.
 
-**Start with the [English report](REPORT.md)** for the five-store pilot and selected S9 results. The [experiment log](EXPERIMENTS.csv) maps each experiment to a notebook. Some follow-ups explored adjacent questions. Treat results as preliminary, especially single runs and comparisons across different scoring rules.
+**Start with [Research highlights](HIGHLIGHTS.md)** for a stress scenario you can trace through the simulator and two ways to check whether a generator's score holds up. The [full report](REPORT.md) covers the five-store pilot and selected S9 results. The [experiment log](EXPERIMENTS.csv) maps each experiment to a notebook.
+
+Some follow-ups explored adjacent questions. Treat results as preliminary, especially single runs and comparisons across different scoring rules.
 
 ## Notebook guide
 
-| Notebook | Focus |
-|---|---|
-| [00](notebooks/00_Project_Overview.ipynb) | Overview and index |
-| 01–09 | Round 1 · Simulator audit and metrics, re-audit of earlier results, input ablation, feedback and diversity, output formats, model comparison, new operators, non-LLM and hybrid baselines (E01–E12) |
-| 10–20 | Round 2 · Repeats and prompts, multi-agent, reverse stress testing, known optimum, supply operators, search spaces, guided diffusion, time holdout, closed loop, scenario gallery (E13–E22) |
-| 21–23 | Round 3 · LLM-written search spaces, closed loop v3, holdout validity prediction (E23–E26) |
-| 24–31 | Round 4 · Frozen protocol, fixed-budget generator comparison, prompt sensitivity, likelihood-weighted reverse stress, direction bias, general-agent controls, real Codex vs dedicated pipeline (E26 v2–E36) |
-| [32](notebooks/32_R4b_Codex_GPT6_Rerun.ipynb) | Codex follow-up on split B |
-| [33](notebooks/33_R5_What_Improves_the_Agent.ipynb) | Agent tools, prompts and input data |
-| [34](notebooks/34_R5_Metrics_Statistics_and_Blocks.ipynb) | Scoring metrics, statistics and request failures |
-| [35](notebooks/35_R5_Codex_vs_Handwritten_Agent.ipynb) | Coding agents on split C and scenario diversity |
-| [36](notebooks/36_R6_Real_Data_Check.ipynb) | Historical demand and realism checks |
-| [37](notebooks/37_R7_Other_Datasets.ipynb) | Transfer to other demand datasets |
-| [38](notebooks/38_R8_Blind_Test.ipynb) | Pre-shock product ranking for two historical events |
-| [39](notebooks/39_R9_What_Should_the_LLM_Do.ipynb) | Mechanism generation, search, reuse and scoring sensitivity |
+The 40 [English translations](notebooks/en/) and 40 [Chinese originals](notebooks/zh/) have matching filenames. Both versions include saved tables and figures for reading on GitHub.
 
-The 40 notebooks are in Chinese, with saved code, tables and figures. You can read them on GitHub. The latest round includes a clarification about the E48 scoring subsets and E44 tuning schedules. Paths to scripts, result files, model weights and API logs refer to the research workspace. Those dependencies are outside this folder, so a full rerun requires additional files.
+| No. | Focus | English | 中文 |
+|---|---|---|---|
+| 00 | Overview and index | [English](notebooks/en/00_Project_Overview.ipynb) | [中文](notebooks/zh/00_Project_Overview.ipynb) |
+| 01–09 | Round 1 · Simulator audit and metrics, re-audit of earlier results, input ablation, feedback and diversity, output formats, model comparison, new operators, non-LLM and hybrid baselines (E01–E12) | [01](notebooks/en/01_Simulator_and_Baseline.ipynb) [02](notebooks/en/02_Scenario_Generation_and_Reaudit.ipynb) [03](notebooks/en/03_Input_Information_Ablation.ipynb) [04](notebooks/en/04_Feedback_and_Diversity.ipynb) [05](notebooks/en/05_Output_Representation_and_Roles.ipynb) [06](notebooks/en/06_Model_Comparison_and_Cost.ipynb) [07](notebooks/en/07_Operator_Discovery_Beyond_Demand.ipynb) [08](notebooks/en/08_Traditional_and_Hybrid_Methods.ipynb) [09](notebooks/en/09_Evaluation_and_Findings.ipynb) | [01](notebooks/zh/01_Simulator_and_Baseline.ipynb) [02](notebooks/zh/02_Scenario_Generation_and_Reaudit.ipynb) [03](notebooks/zh/03_Input_Information_Ablation.ipynb) [04](notebooks/zh/04_Feedback_and_Diversity.ipynb) [05](notebooks/zh/05_Output_Representation_and_Roles.ipynb) [06](notebooks/zh/06_Model_Comparison_and_Cost.ipynb) [07](notebooks/zh/07_Operator_Discovery_Beyond_Demand.ipynb) [08](notebooks/zh/08_Traditional_and_Hybrid_Methods.ipynb) [09](notebooks/zh/09_Evaluation_and_Findings.ipynb) |
+| 10–20 | Round 2 · Repeats and prompts, multi-agent, reverse stress testing, known optimum, supply operators, search spaces, guided diffusion, time holdout, closed loop, scenario gallery (E13–E22) | [10](notebooks/en/10_Repeats_Prompts_and_Effort.ipynb) [11](notebooks/en/11_Single_vs_Multi_Agent.ipynb) [12](notebooks/en/12_Reverse_Stress.ipynb) [13](notebooks/en/13_S6_Known_Optimum.ipynb) [14](notebooks/en/14_Supply_Operator_Profiles.ipynb) [15](notebooks/en/15_Search_Spaces_and_Optimisers.ipynb) [16](notebooks/en/16_Realism_vs_Severity_Diffusion.ipynb) [17](notebooks/en/17_Time_Holdout.ipynb) [18](notebooks/en/18_Closed_Loop_System.ipynb) [19](notebooks/en/19_Scenario_Gallery.ipynb) [20](notebooks/en/20_Lull_Then_Surge.ipynb) | [10](notebooks/zh/10_Repeats_Prompts_and_Effort.ipynb) [11](notebooks/zh/11_Single_vs_Multi_Agent.ipynb) [12](notebooks/zh/12_Reverse_Stress.ipynb) [13](notebooks/zh/13_S6_Known_Optimum.ipynb) [14](notebooks/zh/14_Supply_Operator_Profiles.ipynb) [15](notebooks/zh/15_Search_Spaces_and_Optimisers.ipynb) [16](notebooks/zh/16_Realism_vs_Severity_Diffusion.ipynb) [17](notebooks/zh/17_Time_Holdout.ipynb) [18](notebooks/zh/18_Closed_Loop_System.ipynb) [19](notebooks/zh/19_Scenario_Gallery.ipynb) [20](notebooks/zh/20_Lull_Then_Surge.ipynb) |
+| 21–23 | Round 3 · LLM-written search spaces, closed loop v3, holdout validity prediction (E23–E26) | [21](notebooks/en/21_LLM_Written_Search_Spaces.ipynb) [22](notebooks/en/22_Closed_Loop_v3.ipynb) [23](notebooks/en/23_Feasibility_Transfer.ipynb) | [21](notebooks/zh/21_LLM_Written_Search_Spaces.ipynb) [22](notebooks/zh/22_Closed_Loop_v3.ipynb) [23](notebooks/zh/23_Feasibility_Transfer.ipynb) |
+| 24–31 | Round 4 · Frozen protocol, fixed-budget generator comparison, prompt sensitivity, likelihood-weighted reverse stress, direction bias, general-agent controls, real Codex vs dedicated pipeline (E26 v2–E36) | [24](notebooks/en/24_R4_Protocol_and_Alignment.ipynb) [25](notebooks/en/25_R4_E26_Fix_and_Review_Checks.ipynb) [26](notebooks/en/26_R4_E27_Generators.ipynb) [27](notebooks/en/27_R4_E28_Prompts_Inputs.ipynb) [28](notebooks/en/28_R4_Likely_Reverse_Stress.ipynb) [29](notebooks/en/29_R4_Known_Optimum_and_Direction_Bias.ipynb) [30](notebooks/en/30_R4_General_Agent_Control.ipynb) [31](notebooks/en/31_R4_Real_Codex_and_Agent_vs_System.ipynb) | [24](notebooks/zh/24_R4_Protocol_and_Alignment.ipynb) [25](notebooks/zh/25_R4_E26_Fix_and_Review_Checks.ipynb) [26](notebooks/zh/26_R4_E27_Generators.ipynb) [27](notebooks/zh/27_R4_E28_Prompts_Inputs.ipynb) [28](notebooks/zh/28_R4_Likely_Reverse_Stress.ipynb) [29](notebooks/zh/29_R4_Known_Optimum_and_Direction_Bias.ipynb) [30](notebooks/zh/30_R4_General_Agent_Control.ipynb) [31](notebooks/zh/31_R4_Real_Codex_and_Agent_vs_System.ipynb) |
+| 32 | Codex follow-up on split B | [English](notebooks/en/32_R4b_Codex_GPT6_Rerun.ipynb) | [中文](notebooks/zh/32_R4b_Codex_GPT6_Rerun.ipynb) |
+| 33 | Agent tools, prompts and input data | [English](notebooks/en/33_R5_What_Improves_the_Agent.ipynb) | [中文](notebooks/zh/33_R5_What_Improves_the_Agent.ipynb) |
+| 34 | Scoring metrics, statistics and request failures | [English](notebooks/en/34_R5_Metrics_Statistics_and_Blocks.ipynb) | [中文](notebooks/zh/34_R5_Metrics_Statistics_and_Blocks.ipynb) |
+| 35 | Coding agents on split C and scenario diversity | [English](notebooks/en/35_R5_Codex_vs_Handwritten_Agent.ipynb) | [中文](notebooks/zh/35_R5_Codex_vs_Handwritten_Agent.ipynb) |
+| 36 | Historical demand and realism checks | [English](notebooks/en/36_R6_Real_Data_Check.ipynb) | [中文](notebooks/zh/36_R6_Real_Data_Check.ipynb) |
+| 37 | Transfer to other demand datasets | [English](notebooks/en/37_R7_Other_Datasets.ipynb) | [中文](notebooks/zh/37_R7_Other_Datasets.ipynb) |
+| 38 | Pre-shock product ranking for two historical events | [English](notebooks/en/38_R8_Blind_Test.ipynb) | [中文](notebooks/zh/38_R8_Blind_Test.ipynb) |
+| 39 | Mechanism generation, search, reuse and scoring sensitivity | [English](notebooks/en/39_R9_What_Should_the_LLM_Do.ipynb) | [中文](notebooks/zh/39_R9_What_Should_the_LLM_Do.ipynb) |
+
+## Reading and rerunning
+
+The latest round clarifies the E48 scoring subsets and E44 tuning schedules. The English edition translates the narrative, display labels and saved text, including the partial protocol printed in Notebook 24. File references retain their original spelling. Rerunning 24 reads the source protocol in its original language.
+
+These notebooks use paths relative to the original research workspace. To rerun one, place it directly under that workspace's `notebooks/` directory. The scripts, result files, model weights and API logs it references are outside this collection.
